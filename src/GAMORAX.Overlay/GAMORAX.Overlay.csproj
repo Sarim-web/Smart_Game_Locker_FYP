@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- OVERLAY: the small always-on-top countdown window. Only knows Contracts. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>GAMORAX.Overlay</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GAMORAX.Contracts\GAMORAX.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

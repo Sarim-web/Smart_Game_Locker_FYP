@@ -1,0 +1,206 @@
+﻿<Window x:Class="GAMORAX.UI.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:GAMORAX.UI.Controls"
+        Title="GAMORAX - Sign In"
+        Width="1100" Height="740"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanMinimize"
+        Background="#0B1033"
+        FontFamily="{StaticResource MainFont}"
+        Loaded="Window_Loaded">
+
+    <!-- Removes the default Windows title bar but keeps dragging -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid>
+        <controls:MountainBackground/>
+
+        <!-- Window buttons -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0">
+            <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click"
+                    WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimize"/>
+            <Button x:Name="CloseWindowButtonLogin" Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click"
+                    WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimise (GAMORAX keeps running)"/>
+        </StackPanel>
+
+        <Grid Margin="70,40">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="420"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ LEFT: Brand / welcome text ============ -->
+            <StackPanel x:Name="BrandPanel" VerticalAlignment="Center" Margin="0,0,40,0" Opacity="0">
+                <StackPanel.RenderTransform>
+                    <TranslateTransform x:Name="BrandMove" X="-30"/>
+                </StackPanel.RenderTransform>
+
+                <Border Width="74" Height="74" CornerRadius="22" HorizontalAlignment="Left"
+                        Background="{StaticResource AccentGradient}" BorderBrush="#88FFFFFF" BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.7" Color="#6C7BFF"/>
+                    </Border.Effect>
+                    <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="36"/>
+                </Border>
+
+                <TextBlock Text="GAMORAX" Foreground="White" FontSize="54" FontWeight="Bold" Margin="0,26,0,0"/>
+                <TextBlock Text="Smart Game Locker &amp; AI Playtime Governance"
+                           Foreground="{StaticResource TextSecondary}" FontSize="18"/>
+                <TextBlock Text="One calm place to see every game on this PC, launch it, and keep playtime healthy for the whole family."
+                           Foreground="{StaticResource TextMuted}" FontSize="14" TextWrapping="Wrap"
+                           MaxWidth="440" HorizontalAlignment="Left" Margin="0,18,0,0" LineHeight="22"/>
+
+                <!-- Feature pills -->
+                <WrapPanel Margin="0,28,0,0">
+                    <Border Style="{StaticResource GlassCard}" Padding="14,8" Margin="0,0,10,10" CornerRadius="16" Effect="{x:Null}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8F1;" Style="{StaticResource Icon}" FontSize="14" Foreground="#8FB4FF"/>
+                            <TextBlock Text="  Unified game library" Foreground="White" FontSize="13"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassCard}" Padding="14,8" Margin="0,0,10,10" CornerRadius="16" Effect="{x:Null}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="14" Foreground="#3DDC97"/>
+                            <TextBlock Text="  Parent controls" Foreground="White" FontSize="13"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource GlassCard}" Padding="14,8" Margin="0,0,10,10" CornerRadius="16" Effect="{x:Null}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" FontSize="14" Foreground="#C79BFF"/>
+                            <TextBlock Text="  Playtime analytics" Foreground="White" FontSize="13"/>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+            </StackPanel>
+
+            <!-- ============ RIGHT: Glass card (Sign In / Sign Up) ============ -->
+            <Border x:Name="LoginCard" Grid.Column="1" Style="{StaticResource GlassCard}" Padding="34,24"
+                    CornerRadius="28" VerticalAlignment="Center" Opacity="0">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="CardMove" Y="30"/>
+                </Border.RenderTransform>
+
+                <Grid>
+                <StackPanel x:Name="FormPanel">
+                    <TextBlock x:Name="CardTitle" Text="Welcome back" Foreground="White" FontSize="26" FontWeight="Bold"/>
+                    <TextBlock x:Name="CardSubtitle" Text="Sign in to continue to your dashboard"
+                               Foreground="{StaticResource TextSecondary}" FontSize="13.5" Margin="0,4,0,18" TextWrapping="Wrap"/>
+
+                    <!-- Sign In only: who is signing in (Tag="Selected" = the chosen side) -->
+                    <Border x:Name="RoleToggle" CornerRadius="20" Background="#14FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
+                            Padding="4" Margin="0,0,0,16">
+                        <UniformGrid Rows="1" Columns="2">
+                            <Button x:Name="ChildSideButton" Style="{StaticResource ChipButton}" Height="36" Margin="0,0,2,0" Tag="Selected"
+                                    Click="RoleSide_Click" AutomationProperties.Name="Child">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock Text="  Child" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ParentSideButton" Style="{StaticResource ChipButton}" Height="36" Margin="2,0,0,0"
+                                    Click="RoleSide_Click" AutomationProperties.Name="Parent">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock Text="  Parent" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </Border>
+
+                    <!-- Parent setup only -->
+                    <StackPanel x:Name="SignUpOnlyFields" Visibility="Collapsed">
+                        <TextBlock Text="Full name" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="2,0,0,5"/>
+                        <TextBox x:Name="FullNameBox" Style="{StaticResource GlassTextBox}" Height="42" Tag="e.g. Muhammad Farhan" Margin="0,0,0,10"/>
+                    </StackPanel>
+
+                    <TextBlock Text="Username" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="2,0,0,5"/>
+                    <TextBox x:Name="UsernameBox" Style="{StaticResource GlassTextBox}" Height="42" Tag="Enter your username" Margin="0,0,0,10"/>
+
+                    <!-- Forgot password only -->
+                    <StackPanel x:Name="RecoveryFields" Visibility="Collapsed">
+                        <TextBlock Text="Recovery key" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="2,0,0,5"/>
+                        <TextBox x:Name="RecoveryKeyBox" Style="{StaticResource GlassTextBox}" Height="42" Tag="XXXX-XXXX-XXXX"
+                                 CharacterCasing="Upper" Margin="0,0,0,10"/>
+                    </StackPanel>
+
+                    <TextBlock x:Name="PasswordLabel" Text="Password" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="2,0,0,5"/>
+                    <Grid Margin="0,0,0,10">
+                        <PasswordBox x:Name="PasswordBox" Style="{StaticResource GlassPasswordBox}" Height="42" PasswordChanged="Password_Changed"/>
+                        <TextBlock x:Name="PasswordHint" Text="Enter your password" Foreground="{StaticResource TextMuted}"
+                                   FontSize="14" Margin="16,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    </Grid>
+
+                    <StackPanel x:Name="ConfirmFields" Visibility="Collapsed">
+                        <TextBlock Text="Confirm password" Foreground="{StaticResource TextSecondary}" FontSize="12" Margin="2,0,0,5"/>
+                        <Grid Margin="0,0,0,10">
+                            <PasswordBox x:Name="ConfirmBox" Style="{StaticResource GlassPasswordBox}" Height="42" PasswordChanged="Password_Changed"/>
+                            <TextBlock x:Name="ConfirmHint" Text="Type the password again" Foreground="{StaticResource TextMuted}"
+                                       FontSize="14" Margin="16,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Error / info message -->
+                    <Border x:Name="MessageBorder" CornerRadius="10" Padding="12,8" Margin="0,2,0,10"
+                            Background="#33FF5C8A" BorderBrush="#66FF5C8A" BorderThickness="1" Visibility="Collapsed">
+                        <TextBlock x:Name="MessageText" Foreground="White" FontSize="12.5" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <Button x:Name="SubmitButton" Style="{StaticResource PrimaryButton}" Height="44" IsDefault="True" Click="Submit_Click" Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="SubmitText" Text="Sign In" VerticalAlignment="Center"/>
+                            <TextBlock Text="  &#xE72A;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Switch between Sign In and Forgot password (hidden during the first-run Parent setup) -->
+                    <StackPanel x:Name="SwitchRow" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+                        <TextBlock x:Name="SwitchQuestion" Text="Parent forgot the password?" Foreground="{StaticResource TextMuted}" FontSize="13"/>
+                        <Button x:Name="SwitchButton" Style="{StaticResource LinkButton}" Margin="6,0,0,0" Click="Switch_Click">
+                            <TextBlock x:Name="SwitchText" Text="Use recovery key" FontSize="13" FontWeight="SemiBold"/>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock x:Name="RoleNote" Foreground="{StaticResource TextMuted}" FontSize="11.5" TextWrapping="Wrap"
+                               Margin="0,10,0,0" TextAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Shown once, after Parent setup or a password reset -->
+                <StackPanel x:Name="KeyPanel" Visibility="Collapsed">
+                    <Border Width="52" Height="52" CornerRadius="16" HorizontalAlignment="Left" Background="{StaticResource AccentGradient}">
+                        <TextBlock Text="&#xE8D7;" Style="{StaticResource Icon}" FontSize="22"/>
+                    </Border>
+                    <TextBlock Text="Save your recovery key" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,16,0,0"/>
+                    <TextBlock Foreground="{StaticResource TextSecondary}" FontSize="13" Margin="0,6,0,16" TextWrapping="Wrap" LineHeight="19"
+                               Text="If you forget the parent password, this key lets you set a new one. Write it down and keep it away from the children. It is shown only once."/>
+                    <Border CornerRadius="14" Background="#26FFFFFF" BorderBrush="#4DFFFFFF" BorderThickness="1" Padding="12,14">
+                        <TextBlock x:Name="KeyText" Text="XXXX-XXXX-XXXX" Foreground="White" FontSize="26" FontWeight="Bold"
+                                   FontFamily="Consolas" HorizontalAlignment="Center"/>
+                    </Border>
+                    <Button x:Name="CopyKeyButton" Style="{StaticResource GlassButton}" HorizontalAlignment="Center" Margin="0,10,0,0" Click="CopyKey_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CopyKeyText" Text="  Copy" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <!-- The app's CheckBox style draws only the box, so the label sits next to it (clicking it ticks the box too) -->
+                    <StackPanel Orientation="Horizontal" Margin="2,18,0,0">
+                        <CheckBox x:Name="SavedKeyCheck" VerticalAlignment="Center" Checked="SavedKey_Changed" Unchecked="SavedKey_Changed"
+                                  AutomationProperties.Name="I have written down my recovery key"/>
+                        <TextBlock Text="I have written down my recovery key" Foreground="White" FontSize="13" Margin="10,0,0,0"
+                                   VerticalAlignment="Center" Cursor="Hand" MouseLeftButtonUp="SavedKeyLabel_Click"/>
+                    </StackPanel>
+                    <Button x:Name="ContinueButton" Style="{StaticResource PrimaryButton}" Height="44" Margin="0,16,0,0" IsEnabled="False" Click="Continue_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Continue to dashboard" VerticalAlignment="Center"/>
+                            <TextBlock Text="  &#xE72A;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

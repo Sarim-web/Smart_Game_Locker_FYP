@@ -1,0 +1,32 @@
+<!-- Shows a new recovery key once (Settings → Create new key): selectable, with a Copy button. -->
+<Window x:Class="GAMORAX.UI.Views.RecoveryKeyWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Recovery Key" Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStyle="None" Background="#FF141A3D" Foreground="White" FontFamily="{StaticResource MainFont}">
+    <Border BorderBrush="#55FFFFFF" BorderThickness="1" Padding="22,18">
+        <StackPanel>
+            <TextBlock Text="Your new recovery key" FontSize="20" FontWeight="Bold"/>
+            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,14"
+                       Text="The old key no longer works. Write this one down and keep it away from the children. It will not be shown again."/>
+            <Border CornerRadius="14" Background="#26FFFFFF" BorderBrush="#4DFFFFFF" BorderThickness="1" Padding="10,10">
+                <!-- A read-only TextBox, so the key can also be selected with the mouse -->
+                <TextBox x:Name="KeyBox" IsReadOnly="True" Background="Transparent" BorderThickness="0" Foreground="White"
+                         FontFamily="Consolas" FontSize="26" FontWeight="Bold" HorizontalContentAlignment="Center"
+                         CaretBrush="Transparent" Text="XXXX-XXXX-XXXX"/>
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="CopyButton" Style="{StaticResource GlassButton}" Margin="0,0,8,0" Click="Copy_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8C8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CopyText" Text="  Copy" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="DoneButton" Style="{StaticResource PrimaryButton}" Height="40" IsDefault="True" IsCancel="True" Click="Done_Click">
+                    <TextBlock Text="I wrote it down"/>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

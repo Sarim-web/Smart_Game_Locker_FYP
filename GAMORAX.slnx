@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="global.json" />
+    <File Path=".editorconfig" />
+    <File Path="README.md" />
+    <File Path="NOTICE.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/GAMORAX.Contracts/GAMORAX.Contracts.csproj" />
+    <Project Path="src/GAMORAX.Core/GAMORAX.Core.csproj" />
+    <Project Path="src/GAMORAX.Service/GAMORAX.Service.csproj" />
+    <Project Path="src/GAMORAX.Overlay/GAMORAX.Overlay.csproj" />
+    <Project Path="src/GAMORAX.UI/GAMORAX.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GAMORAX.Core.Tests/GAMORAX.Core.Tests.csproj" />
+  </Folder>
+</Solution>

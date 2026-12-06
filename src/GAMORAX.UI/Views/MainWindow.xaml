@@ -1,0 +1,790 @@
+﻿<Window x:Class="GAMORAX.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:GAMORAX.UI.Controls"
+        Title="GAMORAX - Smart Game Locker"
+        Width="1440" Height="860" MinWidth="1180" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B1033"
+        FontFamily="{StaticResource MainFont}"
+        Foreground="White"
+        StateChanged="Window_StateChanged">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="60" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+
+        <!-- ================= ONE GAME SHORTCUT CARD ================= -->
+        <DataTemplate x:Key="GameCardTemplate">
+            <Border x:Name="Card" Width="128" Margin="5" Padding="6" CornerRadius="18"
+                    Background="#1AFFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1"
+                    Cursor="Hand" ToolTip="Click to play" MouseLeftButtonUp="Card_Click">
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Play" Click="MenuPlay_Click"/>
+                        <MenuItem Header="Lock / Unlock" Click="MenuLock_Click" Visibility="{Binding ManageVisibility}"/>
+                        <MenuItem Header="Open install folder" Click="MenuFolder_Click"/>
+                        <Separator Visibility="{Binding ManageVisibility}"/>
+                        <MenuItem Header="Remove from library" Click="MenuRemove_Click" Visibility="{Binding ManageVisibility}"/>
+                    </ContextMenu>
+                </Border.ContextMenu>
+
+                <StackPanel>
+                    <Grid Height="150">
+                        <!-- Colored background (seen when there is no cover art) -->
+                        <Border CornerRadius="13" Background="{Binding Accent}"/>
+                        <!-- Cover art -->
+                        <Border CornerRadius="13" Visibility="{Binding CoverVisibility}">
+                            <Border.Background>
+                                <ImageBrush ImageSource="{Binding Cover}" Stretch="UniformToFill"/>
+                            </Border.Background>
+                        </Border>
+                        <!-- Game .exe icon -->
+                        <Image Source="{Binding Icon}" Width="74" Height="74" Visibility="{Binding IconVisibility}"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <!-- Initials when nothing else is available -->
+                        <TextBlock Text="{Binding Initials}" FontSize="42" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding InitialsVisibility}"/>
+
+                        <!-- Launcher badge -->
+                        <Border CornerRadius="8" Background="#B3101530" Padding="7,2" Margin="7"
+                                HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                            <TextBlock Text="{Binding Source}" FontSize="10" Foreground="White"/>
+                        </Border>
+
+                        <!-- Hover: big play button -->
+                        <Border x:Name="PlayOverlay" CornerRadius="13" Background="#73000010" Opacity="0" IsHitTestVisible="False">
+                            <Border Width="48" Height="48" CornerRadius="24" Background="#E6FFFFFF">
+                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="#2A2F6A" FontSize="18" Margin="3,0,0,0"/>
+                            </Border>
+                        </Border>
+
+                        <!-- Lock toggle (parent only) -->
+                        <Button Style="{StaticResource RoundIconButton}" Margin="6" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Click="Lock_Click" ToolTip="{Binding LockTooltip}" Visibility="{Binding ManageVisibility}">
+                            <TextBlock Text="{Binding LockGlyph}" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="White"/>
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" Margin="3,9,3,0"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                    <StackPanel Orientation="Horizontal" Margin="3,5,3,2">
+                        <Border CornerRadius="8" Background="#26FFFFFF" Padding="7,2">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{Binding StatusBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding StatusText}" FontSize="10.5" Margin="5,0,0,0" Foreground="{Binding StatusBrush}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding AccessText, StringFormat='• {0}'}" FontSize="10" Margin="4,3,3,2"
+                               Foreground="{StaticResource TextMuted}"/>
+                </StackPanel>
+            </Border>
+
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="PlayOverlay" Property="Opacity" Value="1"/>
+                    <Setter TargetName="Card" Property="Background" Value="#33FFFFFF"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="#88FFFFFF"/>
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Small colored square with an icon (used by stat cards and quick actions) -->
+        <Style x:Key="IconTile" TargetType="Border">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderBrush" Value="#55FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <controls:MountainBackground/>
+
+        <!-- Window buttons (top-right corner) -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0" Panel.ZIndex="10">
+            <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Minimize_Click"
+                    WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimize"/>
+            <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Maximize_Click"
+                    WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Maximize"/>
+            <Button x:Name="CloseWindowButton" Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click"
+                    WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Sign out (GAMORAX keeps running)"/>
+        </StackPanel>
+
+        <Grid x:Name="RootLayout" Margin="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="84"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ======================= LEFT SIDEBAR ======================= -->
+            <Border Grid.RowSpan="2" Style="{StaticResource GlassCard}" Margin="0,0,8,0" Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Logo -->
+                    <StackPanel Orientation="Horizontal" Margin="4,4,0,24">
+                        <Border Style="{StaticResource IconTile}" Background="{StaticResource AccentGradient}" Width="44" Height="44" CornerRadius="14">
+                            <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="20"/>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="GAMORAX" FontSize="18" FontWeight="Bold"/>
+                            <TextBlock Text="Smart Game Locker" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Menu -->
+                    <StackPanel Grid.Row="1">
+                        <Button x:Name="NavDashboard" Style="{StaticResource NavButton}" Tag="Selected" Click="Nav_Click" CommandParameter="Dashboard">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Dashboard" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavGames" Style="{StaticResource NavButton}" Click="Nav_Click" CommandParameter="Games">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Games" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavLockRules" Style="{StaticResource NavButton}" Click="Nav_Click" CommandParameter="Lock Rules">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Lock Rules" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavReports" Style="{StaticResource NavButton}" Click="Nav_Click" CommandParameter="Usage Reports">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D2;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Usage Reports" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavParental" Style="{StaticResource NavButton}" Click="Nav_Click" CommandParameter="Parental Control">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xEA18;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Parental Control" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Click="Nav_Click" CommandParameter="Settings">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock Text="Settings" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Logged-in user -->
+                    <StackPanel Grid.Row="2">
+                        <Border CornerRadius="16" Background="#1FFFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource AccentGradient}">
+                                    <TextBlock x:Name="UserInitials" Text="MF" FontWeight="Bold" FontSize="13"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="UserNameText" Text="User" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="UserRoleText" Text="Parent" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                                <Button x:Name="LogoutButton" Grid.Column="2" Style="{StaticResource RoundIconButton}" Click="Logout_Click" ToolTip="Sign out">
+                                    <TextBlock Text="&#xF3B1;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="White"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="“Better Habits,&#x0a;Build a Brighter Future”" FontStyle="Italic" FontSize="11.5"
+                                   Foreground="{StaticResource TextMuted}" Margin="6,16,0,4"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ======================= HEADER ======================= -->
+            <Grid Grid.Column="1" Margin="14,0,8,0">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="GreetingText" Text="Good Morning," FontSize="14" Foreground="{StaticResource TextSecondary}"/>
+                    <TextBlock x:Name="HeaderNameText" Text="User 👋" FontSize="26" FontWeight="Bold"/>
+                    <TextBlock Text="Control  •  Focus  •  Achieve" FontSize="11.5" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <!-- Search -->
+                <Grid Width="290" HorizontalAlignment="Right" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <TextBox x:Name="SearchBox" Style="{StaticResource GlassTextBox}" Height="42" Tag="Search games..."
+                             TextChanged="Search_TextChanged" Padding="40,0,14,0"/>
+                    <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource TextMuted}"
+                               HorizontalAlignment="Left" Margin="16,0,0,0" IsHitTestVisible="False"/>
+                </Grid>
+            </Grid>
+
+            <!-- Clock + now playing -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12,0,0,10">
+                <Border CornerRadius="14" Background="#1FFFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="12,6">
+                    <StackPanel>
+                        <TextBlock x:Name="ClockText" Text="10:24 AM" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="DateText" Text="Sep 23, 2025" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="NowPlayingPill" CornerRadius="14" Background="#2E3DDC97" BorderBrush="#663DDC97" BorderThickness="1"
+                        Padding="10,6" Margin="8,0,0,0" Visibility="Collapsed" VerticalAlignment="Center" MaxWidth="150">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource UnlockedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="NowPlayingText" Text="Playing" FontSize="11.5" Margin="6,0,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ======================= CENTER PAGES ======================= -->
+            <Grid Grid.Row="1" Grid.Column="1" Margin="8,0">
+
+                <!-- ====== PAGE 1: DASHBOARD ====== -->
+                <!-- Scrolls only when the window is too small to show everything -->
+                <ScrollViewer x:Name="DashboardPage" VerticalScrollBarVisibility="Auto">
+                <Grid MinHeight="640">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="235"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Stat cards -->
+                    <UniformGrid Columns="4">
+                        <Border Style="{StaticResource GlassCard}" Padding="16">
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Style="{StaticResource IconTile}" VerticalAlignment="Center" Width="46" Height="46" CornerRadius="14">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#4F8BFF"/><GradientStop Color="#2F5BDB" Offset="1"/></LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}"/>
+                                </Border><StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Total Games" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="TotalGamesText" Text="0" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock Text="In your library" Style="{StaticResource Caption}"/>
+                            </StackPanel></Grid>
+                        </Border>
+                        <Border Style="{StaticResource GlassCard}" Padding="16">
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Style="{StaticResource IconTile}" VerticalAlignment="Center" Width="46" Height="46" CornerRadius="14">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3DDC97"/><GradientStop Color="#16A36C" Offset="1"/></LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}"/>
+                                </Border><StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Locked Games" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="LockedGamesText" Text="0" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock Text="Restricted" Style="{StaticResource Caption}"/>
+                            </StackPanel></Grid>
+                        </Border>
+                        <Border Style="{StaticResource GlassCard}" Padding="16">
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Style="{StaticResource IconTile}" VerticalAlignment="Center" Width="46" Height="46" CornerRadius="14">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#A56BFF"/><GradientStop Color="#6A3DDB" Offset="1"/></LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock Text="&#xE823;" Style="{StaticResource Icon}"/>
+                                </Border><StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Today's Usage" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="TodayUsageText" Text="0m" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock x:Name="YesterdayText" Text="vs. yesterday" Style="{StaticResource Caption}"/>
+                            </StackPanel></Grid>
+                        </Border>
+                        <Border Style="{StaticResource GlassCard}" Padding="16">
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Style="{StaticResource IconTile}" VerticalAlignment="Center" Width="46" Height="46" CornerRadius="14">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FF6B9B"/><GradientStop Color="#D63A6E" Offset="1"/></LinearGradientBrush>
+                                    </Border.Background>
+                                    <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}"/>
+                                </Border><StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="Active Rules" Style="{StaticResource Caption}"/>
+                                <TextBlock x:Name="ActiveRulesText" Text="0" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock Text="Lock rules working" Style="{StaticResource Caption}"/>
+                            </StackPanel></Grid>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Recent games -->
+                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="16,14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="15"/>
+                                <TextBlock Text="Recent Games" Style="{StaticResource Title}" Margin="10,0,0,0"/>
+                            </StackPanel>
+                            <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Click="ViewAll_Click">
+                                <TextBlock Text="View All  →"/>
+                            </Button>
+
+                            <ItemsControl x:Name="RecentGamesList" Grid.Row="1" Margin="-4,8,0,0" ClipToBounds="True"
+                                          ItemTemplate="{StaticResource GameCardTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+
+                            <!-- Empty state -->
+                            <StackPanel x:Name="RecentEmptyState" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="34" Foreground="{StaticResource TextMuted}"/>
+                                <TextBlock Text="No games in your library yet" Style="{StaticResource Title}" HorizontalAlignment="Center" Margin="0,10,0,4"/>
+                                <TextBlock x:Name="RecentEmptyHint" Text="Click “Add New Game” to find games from Steam, Epic, Riot and GOG."
+                                           Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                <Button x:Name="EmptyAddGameButton" Style="{StaticResource PrimaryButton}" Height="40" Margin="0,14,0,0" HorizontalAlignment="Center" Click="AddGame_Click">
+                                    <TextBlock Text="＋  Add New Game"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Analytics -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.45*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Weekly bar chart -->
+                        <Border Style="{StaticResource GlassCard}" Padding="18,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE9D2;" Style="{StaticResource Icon}" FontSize="15"/>
+                                    <TextBlock Text="Usage Statistics" Style="{StaticResource Title}" Margin="10,0,0,0"/>
+                                </StackPanel>
+                                <Border HorizontalAlignment="Right" CornerRadius="10" Background="#1FFFFFFF" Padding="10,3">
+                                    <TextBlock x:Name="WeekTotalText" Text="This Week · 0m" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                </Border>
+
+                                <ItemsControl x:Name="WeekBars" Grid.Row="1" Margin="0,10,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ToolTip="{Binding Tooltip}" Background="Transparent">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+                                                <Border Width="22" Height="{Binding BarHeight}" CornerRadius="7,7,3,3" VerticalAlignment="Bottom"
+                                                        Background="{Binding BarBrush}"/>
+                                                <TextBlock Grid.Row="1" Text="{Binding Day}" FontSize="11" Margin="0,6,0,0"
+                                                           HorizontalAlignment="Center" Foreground="{StaticResource TextMuted}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock x:Name="ChartEmptyText" Grid.Row="1" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           TextAlignment="Center" VerticalAlignment="Center" Margin="30,0,30,30" Visibility="Collapsed"
+                                           Text="No playtime recorded yet. While GAMORAX is open it measures how long library games run."/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Locked / unlocked donut -->
+                        <Border Grid.Column="1" Style="{StaticResource GlassCard}" Padding="18,14">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Game Status" Style="{StaticResource Title}"/>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Width="140" Height="140">
+                                        <Ellipse x:Name="DonutBase" StrokeThickness="16" Stroke="#33FFFFFF"/>
+                                        <Ellipse x:Name="DonutLocked" StrokeThickness="16" Stroke="{StaticResource LockedBrush}"
+                                                 RenderTransformOrigin="0.5,0.5" StrokeDashCap="Flat">
+                                            <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <TextBlock x:Name="DonutTotalText" Text="0" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Total Games" FontSize="10.5" Foreground="{StaticResource TextMuted}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="9" Height="9" Fill="{StaticResource LockedBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Locked" FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource TextSecondary}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="LegendLockedText" Text="0 (0%)" FontSize="13" FontWeight="SemiBold" Margin="17,2,0,14"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="9" Height="9" Fill="{StaticResource UnlockedBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Unlocked" FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource TextSecondary}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="LegendUnlockedText" Text="0 (0%)" FontSize="13" FontWeight="SemiBold" Margin="17,2,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+                </ScrollViewer>
+
+                <!-- ====== PAGE 2: GAME LIBRARY ====== -->
+                <Border x:Name="GamesPage" Style="{StaticResource GlassCard}" Visibility="Collapsed" Padding="18,16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="Game Library" FontSize="22" FontWeight="Bold"/>
+                            <TextBlock x:Name="LibraryCountText" Text="0 games" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button x:Name="LibraryAddGameButton" Style="{StaticResource PrimaryButton}" Height="40" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AddGame_Click">
+                            <TextBlock Text="＋  Add Game"/>
+                        </Button>
+
+                        <!-- Filter chips: Tag on the button = the filter value -->
+                        <WrapPanel x:Name="FilterChips" Grid.Row="1" Margin="0,14,0,8">
+                            <Button Style="{StaticResource ChipButton}" Content="All" Tag="Selected" Click="Filter_Click"/>
+                            <Button Style="{StaticResource ChipButton}" Content="Steam" Click="Filter_Click"/>
+                            <Button Style="{StaticResource ChipButton}" Content="Epic Games" Click="Filter_Click"/>
+                            <Button Style="{StaticResource ChipButton}" Content="Riot Games" Click="Filter_Click"/>
+                            <Button Style="{StaticResource ChipButton}" Content="GOG" Click="Filter_Click"/>
+                            <Button Style="{StaticResource ChipButton}" Content="Manual" Click="Filter_Click"/>
+                            <Button Style="{StaticResource ChipButton}" Content="Locked" Click="Filter_Click"/>
+                        </WrapPanel>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="-6,0,-10,0">
+                            <ItemsControl x:Name="LibraryList" ItemTemplate="{StaticResource GameCardTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <StackPanel x:Name="LibraryEmptyState" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                            <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="32" Foreground="{StaticResource TextMuted}"/>
+                            <TextBlock x:Name="LibraryEmptyText" Text="No games match" Style="{StaticResource Title}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ====== PAGE 3: SETTINGS (Children, Account, About) ====== -->
+                <ScrollViewer x:Name="SettingsPage" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <!-- Settings tabs: Tag="Selected" marks the open one -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <Button x:Name="SettingsTabMain" Style="{StaticResource ChipButton}" Height="36" Tag="Selected" Click="SettingsTab_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE716;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SettingsTabMainText" Text="  Manage Children" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="SettingsTabAbout" Style="{StaticResource ChipButton}" Height="36" Click="SettingsTab_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock Text="  About" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Tab 1: Manage Children (+ Account) -->
+                        <StackPanel x:Name="SettingsMainPanel">
+                        <!-- Children (parent only) -->
+                        <Border x:Name="ChildrenCard" Style="{StaticResource GlassCard}" Padding="18,16" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Children" FontSize="20" FontWeight="Bold"/>
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                                   Text="Only you can add children. Each child signs in with their own account and gets their own daily play time."/>
+                                    </StackPanel>
+                                    <Button x:Name="AddChildButton" Style="{StaticResource PrimaryButton}" Height="40" HorizontalAlignment="Right" VerticalAlignment="Center" Click="AddChild_Click">
+                                        <TextBlock Text="＋  Add Child"/>
+                                    </Button>
+                                </Grid>
+
+                                <ItemsControl x:Name="ChildrenList" Margin="0,14,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="12" Background="#14FFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1" Padding="12,10" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource AccentGradient}">
+                                                        <TextBlock Text="{Binding Initials}" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Details}" FontSize="11.5" Foreground="{StaticResource TextMuted}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource GlassButton}" Tag="{Binding Username}" Click="ResetChildPassword_Click" Margin="0,0,8,0"
+                                                                AutomationProperties.Name="{Binding ResetLabel}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE8D7;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="  Reset password" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Button Style="{StaticResource GlassButton}" Tag="{Binding Username}" Click="RemoveChild_Click"
+                                                                AutomationProperties.Name="{Binding RemoveLabel}" ToolTip="Remove this child">
+                                                            <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" Foreground="#FFFF7A9A" VerticalAlignment="Center"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="NoChildrenText" Style="{StaticResource Caption}" Margin="2,4,0,0" Visibility="Collapsed"
+                                           Text="No children yet. Use “Add Child” to create the first account."/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Account -->
+                        <Border Style="{StaticResource GlassCard}" Padding="18,16" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Account" FontSize="20" FontWeight="Bold"/>
+                                <TextBlock x:Name="AccountText" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="Signed in as"/>
+                                <StackPanel x:Name="ParentSecurityPanel" Margin="0,12,0,0">
+                                    <Grid>
+                                        <StackPanel Margin="0,0,180,0">
+                                            <TextBlock Text="Recovery key" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="RecoveryStatusText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                       Text="Lets you reset the parent password if you forget it."/>
+                                        </StackPanel>
+                                        <Button x:Name="NewRecoveryKeyButton" Style="{StaticResource GlassButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="NewRecoveryKey_Click">
+                                            <TextBlock Text="Create new key"/>
+                                        </Button>
+                                    </Grid>
+                                    <Grid Margin="0,14,0,0">
+                                        <StackPanel Margin="0,0,180,0">
+                                            <TextBlock Text="Home time zone" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="TimeZoneText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                       Text="Days (and daily play time) start at midnight in this time zone."/>
+                                        </StackPanel>
+                                        <Button x:Name="UseWindowsZoneButton" Style="{StaticResource GlassButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                Click="UseWindowsZone_Click" Visibility="Collapsed">
+                                            <TextBlock Text="Use this PC's zone"/>
+                                        </Button>
+                                    </Grid>
+                                    <Grid Margin="0,14,0,0">
+                                        <StackPanel Margin="0,0,180,0">
+                                            <TextBlock Text="Exit GAMORAX" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                       Text="✕ only signs out, so the checks keep running. Exit closes GAMORAX completely: no limits or locks until it is opened again."/>
+                                        </StackPanel>
+                                        <Button x:Name="ExitAppButton" Style="{StaticResource GlassButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ExitApp_Click">
+                                            <TextBlock Text="Exit GAMORAX" Foreground="#FFFF7A9A"/>
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0"
+                                               Text="For safety, the parent is signed out automatically after 10 minutes without any mouse or keyboard use."/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        </StackPanel>
+
+                        <!-- Tab 2: About -->
+                        <Border x:Name="AboutPanel" Style="{StaticResource GlassCard}" Padding="18,16" Visibility="Collapsed">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="64" Height="64" CornerRadius="20" VerticalAlignment="Top" Background="{StaticResource AccentGradient}">
+                                    <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="28"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                    <TextBlock Text="About GAMORAX" FontSize="20" FontWeight="Bold"/>
+                                    <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Margin="0,2,0,0" Text="Version"/>
+                                    <TextBlock Foreground="{StaticResource TextSecondary}" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" LineHeight="20"
+                                               Text="Smart Game Locker &amp; AI Playtime Governance. One place to see every game on this PC, launch it, and keep playtime healthy for the whole family."/>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <Border CornerRadius="10" Background="#1AFFFFFF" Padding="10,5" Margin="0,0,8,8"><TextBlock Text="Steam · Epic · Riot · GOG detection" FontSize="11.5"/></Border>
+                                        <Border CornerRadius="10" Background="#1AFFFFFF" Padding="10,5" Margin="0,0,8,8"><TextBlock Text="Daily limit per child" FontSize="11.5"/></Border>
+                                        <Border CornerRadius="10" Background="#1AFFFFFF" Padding="10,5" Margin="0,0,8,8"><TextBlock Text="Game locks" FontSize="11.5"/></Border>
+                                        <Border CornerRadius="10" Background="#1AFFFFFF" Padding="10,5" Margin="0,0,8,8"><TextBlock Text="In-game HUD (Alt+V)" FontSize="11.5"/></Border>
+                                        <Border CornerRadius="10" Background="#1AFFFFFF" Padding="10,5" Margin="0,0,8,8"><TextBlock Text="Usage history" FontSize="11.5"/></Border>
+                                    </WrapPanel>
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Built with WPF on .NET 10 and SQLite. Everything stays on this PC: nothing is sent online."/>
+                                    <TextBlock x:Name="DataFolderText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" Text="Data folder"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ====== PAGE 4: MODULES NOT BUILT YET ====== -->
+                <Border x:Name="ComingSoonPage" Style="{StaticResource GlassCard}" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+                        <Border Style="{StaticResource IconTile}" Width="64" Height="64" CornerRadius="20" Background="{StaticResource AccentGradient}">
+                            <TextBlock Text="&#xE822;" Style="{StaticResource Icon}" FontSize="26"/>
+                        </Border>
+                        <TextBlock x:Name="ComingSoonTitle" Text="Module" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,16,0,6"/>
+                        <TextBlock Style="{StaticResource Caption}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="This screen belongs to a later phase of the project and is not built yet. Games can already be locked or unlocked from the Games page."/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ======================= RIGHT COLUMN ======================= -->
+            <Grid Grid.Row="1" Grid.Column="2" Margin="4,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Quick actions -->
+                <Border Style="{StaticResource GlassCard}" Padding="14">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="4,0,0,6">
+                            <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="14"/>
+                            <TextBlock Text="Quick Actions" Style="{StaticResource Title}" Margin="10,0,0,0"/>
+                        </StackPanel>
+
+                        <Button x:Name="QuickLimitButton" Style="{StaticResource QuickActionButton}" Click="SetLockRule_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconTile}" Width="36" Height="36" Background="#FF22B07D"><TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="14"/></Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Daily Time Limit" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="LimitSubText" Text="Set today's play time" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="QuickDetectButton" Style="{StaticResource QuickActionButton}" Click="DetectGames_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconTile}" Width="36" Height="36" Background="#FF00B8D9"><TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="14"/></Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Auto-Detect Games" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="DetectSubText" Text="Find installed games and add them" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                            </Grid>
+                        </Button>
+                        <Button x:Name="QuickExtraTimeButton" Style="{StaticResource QuickActionButton}" Click="ExtraTime_Click">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconTile}" Width="36" Height="36" Background="#FFFFA24C"><TextBlock Text="&#xE916;" Style="{StaticResource Icon}" FontSize="14"/></Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Extra Time" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Text="More or less time for one child today" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource QuickActionButton}" Click="Nav_Click" CommandParameter="Usage Reports">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource IconTile}" Width="36" Height="36" Background="#FF8B5CFF"><TextBlock Text="&#xE9D2;" Style="{StaticResource Icon}" FontSize="14"/></Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="View Reports" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Check usage statistics" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="11" Foreground="{StaticResource TextMuted}"/>
+                            </Grid>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Recent activity -->
+                <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" FontSize="14"/>
+                            <TextBlock Text="Recent Activity" Style="{StaticResource Title}" Margin="10,0,0,0"/>
+                        </StackPanel>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,10,-8,0">
+                            <ItemsControl x:Name="ActivityList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,6,8,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid Width="38" Height="38">
+                                                <Border CornerRadius="10" Background="{Binding Accent}"/>
+                                                <TextBlock Text="{Binding Initials}" FontSize="12" FontWeight="Bold" Visibility="{Binding InitialsVisibility}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <!-- Game cover / icon, same picture as the game card -->
+                                                <Border CornerRadius="10" Visibility="{Binding PictureVisibility}" Background="#26FFFFFF">
+                                                    <Border CornerRadius="10">
+                                                        <Border.Background>
+                                                            <ImageBrush ImageSource="{Binding Picture}" Stretch="UniformToFill"/>
+                                                        </Border.Background>
+                                                    </Border>
+                                                </Border>
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding GameName}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="6" Height="6" Fill="{Binding DotBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="11" Margin="5,0,0,0" Foreground="{StaticResource TextMuted}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <TextBlock x:Name="ActivityEmptyText" Grid.Row="1" Style="{StaticResource Caption}" Margin="0,14,0,0"
+                                   Text="Nothing yet. Activity appears when you add, lock or launch games." TextWrapping="Wrap"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Auto-detect overlay: spinner while the launchers are scanned, then the result -->
+        <Grid x:Name="DetectOverlay" Background="#B3060920" Visibility="Collapsed">
+            <Border CornerRadius="22" Background="#F21A2152" BorderBrush="#55FFFFFF" BorderThickness="1"
+                    Padding="34,28" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center" Effect="{StaticResource SoftShadow}">
+                <StackPanel>
+                    <Grid Width="56" Height="56" HorizontalAlignment="Center">
+                        <controls:LoadingSpinner x:Name="DetectSpinner"/>
+                        <Border x:Name="DetectDoneIcon" Width="56" Height="56" CornerRadius="28" Background="#2E3DDC97" Visibility="Collapsed">
+                            <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="24" Foreground="{StaticResource UnlockedBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <TextBlock x:Name="DetectTitle" Text="Detecting games…" FontSize="19" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0,16,0,4"/>
+                    <TextBlock x:Name="DetectText" Style="{StaticResource Caption}" FontSize="12.5" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="Checking Steam, Epic Games, Riot Games and GOG installs on this PC"/>
+                    <TextBlock x:Name="DetectBreakdown" FontSize="12" Foreground="{StaticResource TextSecondary}" TextAlignment="Center"
+                               TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Toast message (bottom center) -->
+        <Border x:Name="Toast" CornerRadius="16" Background="#F01A2152" BorderBrush="#66FFFFFF" BorderThickness="1"
+                Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+                Opacity="0" IsHitTestVisible="False" Effect="{StaticResource SoftShadow}">
+            <TextBlock x:Name="ToastText" FontSize="13" Foreground="White"/>
+        </Border>
+    </Grid>
+</Window>

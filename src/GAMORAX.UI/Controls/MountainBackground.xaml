@@ -1,0 +1,114 @@
+﻿<!--
+    Night-mountain wallpaper drawn with shapes (no image file needed).
+    Used behind the Login, Dashboard and Add Game windows.
+-->
+<UserControl x:Class="GAMORAX.UI.Controls.MountainBackground"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False">
+    <UserControl.Resources>
+        <!-- One pine tree; reused many times at different positions/sizes -->
+        <PathGeometry x:Key="Pine" Figures="M50,0 L64,30 L57,30 L74,62 L64,62 L84,98 L70,98 L94,140 L6,140 L30,98 L16,98 L36,62 L26,62 L43,30 L36,30 Z M46,140 L54,140 L54,160 L46,160 Z"/>
+    </UserControl.Resources>
+
+    <Viewbox Stretch="UniformToFill">
+        <Canvas Width="1600" Height="900" ClipToBounds="True">
+
+            <!-- Sky -->
+            <Rectangle Width="1600" Height="900">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#0B1033" Offset="0"/>
+                        <GradientStop Color="#1D2466" Offset="0.35"/>
+                        <GradientStop Color="#4B3B8F" Offset="0.58"/>
+                        <GradientStop Color="#8E5AA8" Offset="0.72"/>
+                        <GradientStop Color="#1A1F4A" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Pink glow on the right and blue glow on the left -->
+            <Ellipse Canvas.Left="900" Canvas.Top="180" Width="900" Height="520">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#99FF8AC8" Offset="0"/>
+                        <GradientStop Color="#33C86BD8" Offset="0.5"/>
+                        <GradientStop Color="#00C86BD8" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Canvas.Left="-250" Canvas.Top="60" Width="1000" Height="600">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#664A7BFF" Offset="0"/>
+                        <GradientStop Color="#004A7BFF" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+
+            <!-- Stars -->
+            <Path Fill="#CCFFFFFF" Data="M120,80 a1.6,1.6 0 1 0 0.1,0 M300,40 a1.2,1.2 0 1 0 0.1,0 M460,120 a1.5,1.5 0 1 0 0.1,0 M640,60 a1,1 0 1 0 0.1,0 M820,100 a1.8,1.8 0 1 0 0.1,0 M980,30 a1.2,1.2 0 1 0 0.1,0 M1150,90 a1.4,1.4 0 1 0 0.1,0 M1320,50 a1,1 0 1 0 0.1,0 M1480,130 a1.6,1.6 0 1 0 0.1,0 M220,180 a1,1 0 1 0 0.1,0 M560,200 a1.1,1.1 0 1 0 0.1,0 M1060,190 a1,1 0 1 0 0.1,0 M1400,210 a1.2,1.2 0 1 0 0.1,0 M760,170 a0.9,0.9 0 1 0 0.1,0"/>
+
+            <!-- Far mountains (light, snowy) -->
+            <Path Opacity="0.85" Data="M0,560 L140,430 L230,480 L380,300 L470,380 L560,330 L700,180 L820,330 L900,290 L1040,420 L1160,330 L1300,240 L1420,360 L1520,320 L1600,380 L1600,900 L0,900 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#8C9BE0" Offset="0"/>
+                        <GradientStop Color="#4A5299" Offset="0.45"/>
+                        <GradientStop Color="#2A2F6A" Offset="1"/>
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <!-- Snow caps -->
+            <Path Fill="#B3E4E8FF" Data="M700,180 L740,232 L718,226 L700,246 L684,228 L662,232 Z M1300,240 L1338,288 L1316,284 L1300,300 L1284,286 L1262,290 Z M380,300 L410,336 L392,334 L378,348 L362,334 L352,336 Z"/>
+
+            <!-- Middle mountains -->
+            <Path Data="M0,640 L180,520 L300,590 L460,470 L600,560 L760,450 L920,570 L1080,480 L1240,580 L1400,500 L1600,600 L1600,900 L0,900 Z">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#3A3F86" Offset="0"/>
+                        <GradientStop Color="#1E2354" Offset="1"/>
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+
+            <!-- Lake with a soft reflection -->
+            <Rectangle Canvas.Top="700" Width="1600" Height="200">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#5A4A9C" Offset="0"/>
+                        <GradientStop Color="#232A63" Offset="0.4"/>
+                        <GradientStop Color="#0D1233" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <Rectangle Canvas.Top="700" Width="1600" Height="2" Fill="#55FFFFFF"/>
+
+            <!-- Near hills -->
+            <Path Fill="#121637" Data="M0,760 L120,700 L260,740 L380,690 L520,750 L0,900 Z"/>
+            <Path Fill="#121637" Data="M1050,750 L1200,690 L1330,730 L1460,680 L1600,720 L1600,900 L1000,900 Z"/>
+
+            <!-- Pine trees on the left -->
+            <Path Data="{StaticResource Pine}" Fill="#0B0F2A" Canvas.Left="10" Canvas.Top="470">
+                <Path.RenderTransform><ScaleTransform ScaleX="1.6" ScaleY="1.9"/></Path.RenderTransform>
+            </Path>
+            <Path Data="{StaticResource Pine}" Fill="#0E1333" Canvas.Left="120" Canvas.Top="560">
+                <Path.RenderTransform><ScaleTransform ScaleX="1.1" ScaleY="1.3"/></Path.RenderTransform>
+            </Path>
+            <Path Data="{StaticResource Pine}" Fill="#0B0F2A" Canvas.Left="200" Canvas.Top="600">
+                <Path.RenderTransform><ScaleTransform ScaleX="0.9" ScaleY="1.05"/></Path.RenderTransform>
+            </Path>
+
+            <!-- Pine trees on the right -->
+            <Path Data="{StaticResource Pine}" Fill="#0B0F2A" Canvas.Left="1440" Canvas.Top="480">
+                <Path.RenderTransform><ScaleTransform ScaleX="1.5" ScaleY="1.8"/></Path.RenderTransform>
+            </Path>
+            <Path Data="{StaticResource Pine}" Fill="#0E1333" Canvas.Left="1360" Canvas.Top="580">
+                <Path.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1.2"/></Path.RenderTransform>
+            </Path>
+
+            <!-- Dark overlay so glass panels stay readable -->
+            <Rectangle Width="1600" Height="900" Fill="#40050820"/>
+        </Canvas>
+    </Viewbox>
+</UserControl>

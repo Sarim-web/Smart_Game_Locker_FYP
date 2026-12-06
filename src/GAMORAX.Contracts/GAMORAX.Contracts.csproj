@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CONTRACTS: shared data shapes (DTOs, IPC messages). References no other project. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GAMORAX.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>

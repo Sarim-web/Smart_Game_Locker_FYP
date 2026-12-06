@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CORE: all logic, no UI. Windows target because it reads the registry and closes processes. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>GAMORAX.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GAMORAX.Contracts\GAMORAX.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tests may use internal storage helpers (e.g. TimerSettings) directly. -->
+    <InternalsVisibleTo Include="GAMORAX.Core.Tests" />
+  </ItemGroup>
+
+</Project>

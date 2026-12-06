@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- UI: WPF screens only. All logic lives in Core. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>GAMORAX</AssemblyName>
+    <RootNamespace>GAMORAX.UI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GAMORAX.Contracts\GAMORAX.Contracts.csproj" />
+    <ProjectReference Include="..\GAMORAX.Overlay\GAMORAX.Overlay.csproj" />
+    <!-- TEMPORARY exception to the dependency rules: UI calls Core directly until the
+         Service + IPC exist. Then this reference is removed and UI talks to the Service. -->
+    <ProjectReference Include="..\GAMORAX.Core\GAMORAX.Core.csproj" />
+  </ItemGroup>
+
+</Project>

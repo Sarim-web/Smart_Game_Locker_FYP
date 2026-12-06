@@ -1,0 +1,48 @@
+<!-- Small dialog: the parent gives ONE child more (or less) play time for today only. -->
+<Window x:Class="GAMORAX.UI.Views.ExtraTimeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Extra Time Today" Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStyle="None" Background="#FF141A3D" Foreground="White" FontFamily="{StaticResource MainFont}">
+    <Border BorderBrush="#55FFFFFF" BorderThickness="1" Padding="22,18">
+        <StackPanel>
+            <TextBlock Text="Extra Time Today" FontSize="20" FontWeight="Bold"/>
+            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,14"
+                       Text="Give one child more (or less) play time for today only. The daily limit for other days does not change."/>
+
+            <TextBlock Text="Child" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+            <WrapPanel x:Name="ChildChips"/>
+            <TextBlock x:Name="NoChildrenText" Style="{StaticResource Caption}" TextWrapping="Wrap" Visibility="Collapsed"
+                       Text="There are no child accounts yet. Add one in Settings → Children."/>
+
+            <StackPanel x:Name="ChildPanel">
+                <!-- The selected child's time today -->
+                <Border CornerRadius="12" Background="#1AFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1" Padding="14,10" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock x:Name="LeftText" Text="60:00 left today" FontSize="24" FontWeight="Bold"
+                                   Typography.NumeralAlignment="Tabular"/>
+                        <TextBlock x:Name="DetailText" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                   Text="Daily limit 60 min · extra today 0 min · played 00:00"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Change today's time -->
+                <UniformGrid Rows="1" Columns="5" Margin="0,12,0,0">
+                    <Button Style="{StaticResource GlassButton}" Height="36" Margin="0,0,6,0" Content="−15" Tag="-15" Click="Adjust_Click" ToolTip="15 minutes less today"/>
+                    <Button Style="{StaticResource GlassButton}" Height="36" Margin="0,0,6,0" Content="−5" Tag="-5" Click="Adjust_Click" ToolTip="5 minutes less today"/>
+                    <Button Style="{StaticResource GlassButton}" Height="36" Margin="0,0,6,0" Content="+5" Tag="5" Click="Adjust_Click" ToolTip="5 minutes more today"/>
+                    <Button Style="{StaticResource GlassButton}" Height="36" Margin="0,0,6,0" Content="+15" Tag="15" Click="Adjust_Click" ToolTip="15 minutes more today"/>
+                    <Button Style="{StaticResource GlassButton}" Height="36" Content="+30" Tag="30" Click="Adjust_Click" ToolTip="30 minutes more today"/>
+                </UniformGrid>
+                <TextBlock x:Name="ChangeText" Style="{StaticResource Caption}" Margin="2,8,0,0" Text=" "/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Style="{StaticResource PrimaryButton}" Height="40" IsDefault="True" Click="Done_Click">
+                    <TextBlock Text="Done"/>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
